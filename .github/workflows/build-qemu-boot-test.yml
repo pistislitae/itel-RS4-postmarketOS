@@ -63,16 +63,18 @@ jobs:
             openssl bmap-tools e2fsprogs mtools dosfstools \
             qemu-system-arm qemu-utils qemu-user-static binfmt-support \
             libarchive-tools
-          sudo add-apt-repository -y ppa:alexlarsson/flatpak >/dev/null 2>&1 || true
           mkdir -p "$TMPDIR"
           df -h /
 
-      - name: Install pmbootstrap
+      - name: Install pmbootstrap (from upstream gitlab, it is not on PyPI)
         run: |
           set -eux
-          pip3 install --user --break-system-packages "pmbootstrap>=2.3.2,<3"
+          git clone --depth 1 https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git \
+            "$HOME/pmbootstrap"
+          pip3 install --user --break-system-packages -e "$HOME/pmbootstrap"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          "$HOME/.local/bin/pmbootstrap" --version
+          export PATH="$HOME/.local/bin:$PATH"
+          pmbootstrap --version
 
       - name: Clone pmaports and link this repo's packages
         run: |
@@ -134,7 +136,7 @@ jobs:
             --password "${{ github.run_id }}" \
             --image-size "${{ inputs.image_size || '4G' }}" 2>&1 | tee "$OUT_DIR.install.log"
 
-      - name: QEMU boot test (headless, guests gets 8 min to reach userspace)
+      - name: QEMU boot test (headless, guest gets 12 min to reach userspace)
         run: |
           set -eux
           mkdir -p "$OUT_DIR/qemu"
@@ -152,7 +154,9 @@ jobs:
         if: always()
         run: |
           set -eux
-          OUT_DIR="$OUT_DIR" bash scripts/pack-bootimg.sh | tee "$OUT_DIR/pack.log"
+          mkdir -p "$OUT_DIR"
+          KERNEL_IMAGE="$PMB_WORK/chroot_rootfs_$DEVICE/boot/vmlinuz" \
+            OUT_DIR="$OUT_DIR" bash scripts/pack-bootimg.sh | tee "$OUT_DIR/pack.log"
           python3 scripts/mkboot_v4.py show --image "$OUT_DIR/boot-$DEVICE-v4.img" \
             | tee "$OUT_DIR/boot-verify.json"
 
