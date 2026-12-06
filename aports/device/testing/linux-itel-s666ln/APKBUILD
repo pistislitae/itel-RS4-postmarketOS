@@ -30,6 +30,7 @@ makedepends="
 	bison
 	cpio
 	dtc
+	kmod
 	findutils
 	flex
 	linux-headers
@@ -70,8 +71,13 @@ package() {
 		INSTALL_MOD_PATH="$pkgdir"/usr INSTALL_MOD_STRIP=1 \
 		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
 	rm -f "$pkgdir"/usr/lib/modules/*/build "$pkgdir"/usr/lib/modules/*/source
-	# depmod data must exist for mkinitfs
-	ls "$pkgdir"/usr/lib/modules/*/modules.dep >/dev/null
+
+	# mkinitfs needs modules.dep; with a mostly builtin config (arm64 defconfig)
+	# `make modules_install` does not generate it, so run depmod explicitly.
+	_krel="$(cat "$builddir"/include/config/kernel.release)"
+	install -d "$pkgdir"/usr/lib/modules/"$_krel"
+	depmod -b "$pkgdir" "$_krel"
+	ls "$pkgdir"/usr/lib/modules/"$_krel"/modules.dep >/dev/null
 
 	install -D "$builddir"/include/config/kernel.release \
 		"$pkgdir"/usr/share/kernel/$_flavor/kernel.release
