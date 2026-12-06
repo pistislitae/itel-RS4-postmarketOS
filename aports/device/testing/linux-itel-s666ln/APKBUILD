@@ -49,8 +49,13 @@ builddir="$srcdir/linux-$pkgver"
 
 prepare() {
 	default_prepare
-	cp "$srcdir/$_config" .config
-	make olddefconfig
+	# Build on top of the stock arm64 defconfig, then apply our deltas.
+	# (Copying the fragment straight to .config and running olddefconfig
+	# silently produces a minimal, unusable config: no PL011 console, no
+	# serial output at all.)
+	make ARCH="$_carch" defconfig
+	cat "$srcdir/$_config" >> .config
+	make ARCH="$_carch" olddefconfig
 }
 
 build() {
@@ -66,7 +71,8 @@ build() {
 	#    the pmOS init script and the rootfs never gets mounted (on real
 	#    hardware *and* in QEMU the kernel would just stop silently).
 	#  * CONFIG_DEVTMPFS_MOUNT: userspace needs /dev populated by the kernel.
-	for opt in BLK_DEV_INITRD DEVTMPFS DEVTMPFS_MOUNT; do
+	for opt in BLK_DEV_INITRD DEVTMPFS DEVTMPFS_MOUNT SERIAL_AMBA_PL011 \
+		SERIAL_AMBA_PL011_CONSOLE VIRTIO_PCI VIRTIO_BLK; do
 		grep -q "^CONFIG_$opt=y$" .config \
 			|| die "kernel config is missing CONFIG_$opt=y (see config-$_flavor.$arch)"
 	done
