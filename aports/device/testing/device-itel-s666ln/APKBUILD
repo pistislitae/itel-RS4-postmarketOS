@@ -9,6 +9,7 @@ license="MIT"
 arch="aarch64"
 options="!check !archcheck"
 depends="
+	android-tools
 	mkbootimg
 	postmarketos-base
 	linux-itel-s666ln
