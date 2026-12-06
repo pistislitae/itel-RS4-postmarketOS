@@ -11,8 +11,12 @@ deviceinfo_name="itel RS4"
 deviceinfo_manufacturer="itel"
 deviceinfo_codename="itel-s666ln"
 deviceinfo_year="2023"
-deviceinfo_dtb_mainline="mediatek/mt6789"
 deviceinfo_arch="aarch64"
+# NOTE: no deviceinfo_dtb for the mainline kernel - upstream linux 6.12 has no
+# mt6789.dtsi, so arch/arm64/boot/dts/mediatek/mt6789.dtb does not get built and
+# boot-deploy would abort ("Unable to find mediatek/mt6789.dtb"). The RS4
+# bootloader appends the (untouched) vendor dtbo partition itself, so a dtb is
+# not needed in boot.img. The downstream kernel ships the vendor dtb instead.
 
 # Device related
 deviceinfo_chassis="handset"

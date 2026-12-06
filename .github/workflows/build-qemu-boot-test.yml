@@ -140,11 +140,14 @@ jobs:
         run: |
           set -eux
           set -o pipefail   # tee must not mask a failing pmbootstrap install
+          # No --split: for a single ext4 image (what `pmbootstrap qemu` boots)
+          # pmbootstrap appends the initramfs to the one rootfs image itself.
           pmbootstrap -q --details-to-stdout install \
-            --split --filesystem ext4 --no-sshd \
+            --filesystem ext4 --no-sshd \
             --password "147258" \
             2>&1 | tee "$OUT_DIR/install.log"
           du -sh "$PMB_WORK/chroot_native/home/pmos/rootfs"/* || true
+          ls -la "$PMB_WORK/chroot_native/home/pmos/rootfs" | tail -5
 
       - name: QEMU boot test (headless, 12 min budget)
         if: ${{ (github.event.inputs.kernel || 'mainline') == 'mainline' && github.event.inputs.run_qemu != 'false' }}
@@ -154,6 +157,7 @@ jobs:
           # --no-kvm: the runner is x86_64, the guest is emulated aarch64 (TCG)
           timeout 780 pmbootstrap -q --details-to-stdout qemu \
             --no-kvm --display none --memory 2048 --port 2222 \
+            --tablet \
             2>&1 | tee "$OUT_DIR/qemu/serial.log" || true
           echo "----- last 120 serial lines -----"
           tail -120 "$OUT_DIR/qemu/serial.log"
