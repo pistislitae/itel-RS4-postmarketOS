@@ -72,7 +72,6 @@ package() {
 		ARCH="$_carch" INSTALL_PATH="$pkgdir"/boot \
 		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
 
-
 	# Modules go below /usr (merged-usr: abuild rejects /lib, mkinitfs reads
 	# /usr/lib/modules/<release>) - installed by hand so we control the layout.
 	_krel="$(cat "$builddir"/include/config/kernel.release)"
@@ -86,8 +85,10 @@ package() {
 		"$pkgdir"/usr/lib/modules/"$_krel"/source
 
 	# mkinitfs needs modules.dep; the mostly-builtin arm64 config emits no
-	# dependencies, so depmod must be run explicitly (-b = basedir).
-	depmod -b "$pkgdir" "$_krel"
+	# dependencies, so depmod must be run explicitly. depmod looks in
+	# <basedir>/lib/modules/<release> (no merged-usr knowledge), while our
+	# modules live in <basedir>/usr/lib/modules/<release> -> pass $pkgdir/usr.
+	depmod -b "$pkgdir"/usr "$_krel"
 	test -s "$pkgdir"/usr/lib/modules/"$_krel"/modules.dep
 
 	install -D "$builddir"/include/config/kernel.release \
