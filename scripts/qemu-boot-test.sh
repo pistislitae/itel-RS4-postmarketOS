@@ -58,6 +58,9 @@ IMG="$PMB_WORK/chroot_native/home/pmos/rootfs/$DEVICE.img"
 [ -e "$IMG" ] || die "rootfs image not found: $IMG"
 log "rootfs image: $IMG ($(stat -c %s "$IMG") bytes)"
 file "$IMG" || true
+# the image is created by pmbootstrap as root; QEMU runs as the CI user
+sudo chmod 666 "$IMG" 2>/dev/null || chmod 666 "$IMG" 2>/dev/null || true
+[ -r "$IMG" ] || die "rootfs image not readable: $IMG"
 
 # --- cmdline ----------------------------------------------------------------
 # console=ttyAMA0 -> QEMU's PL011 serial (what we capture here)
