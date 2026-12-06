@@ -31,7 +31,7 @@ concurrency:
 
 env:
   DEVICE: itel-s666ln
-  PMOS_CHANNEL: edge
+  PMOS_CHANNEL: master
   PMB_WORK: /home/runner/.local/var/pmbootstrap
   OUT_DIR: ${{ github.workspace }}/out
   TMPDIR: /home/runner/tmp
