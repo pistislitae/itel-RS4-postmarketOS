@@ -57,7 +57,19 @@ if [ -z "$INITRAMFS" ]; then
 fi
 [ -n "$INITRAMFS" ] && [ -e "$INITRAMFS" ] || die "initramfs not found in $CHROOT/boot"
 
+# Vendor dtb: use the one installed by the kernel package, otherwise fetch the
+# static artifact from the vendor kernel repo (same commit CI pins).
+_DTB_COMMIT="fa7dc68c39e5b4fd524252cd77a7683a0d6db2b8"
 DTB="${DTB:-$CHROOT/boot/dtb.img.mt6789}"
+if [ ! -e "$DTB" ]; then
+	mkdir -p "$OUT_DIR/vendor"
+	if curl -fsSL -o "$OUT_DIR/vendor/mt6789.dtb" \
+		"https://raw.githubusercontent.com/Evolution-X-Devices/kernel_itel_S666LN/$_DTB_COMMIT/dtb/mt6789.dtb"; then
+		DTB="$OUT_DIR/vendor/mt6789.dtb"
+		echo "using vendor dtb: $DTB"
+	fi
+fi
+
 CMDLINE="$deviceinfo_kernel_cmdline"
 OFF_BASE="${deviceinfo_flash_offset_base:-0x3fff8000}"
 OFF_KERNEL="${deviceinfo_flash_offset_kernel:-0x00008000}"

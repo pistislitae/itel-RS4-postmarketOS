@@ -116,7 +116,7 @@ jobs:
           ccache_size = 1G
           jobs = $(nproc)
           ssh_keys = False
-          service_manager = none
+          service_manager = openrc
           [providers]
           [mirrors]
           pmaports = https://mirror.postmarketos.org/postmarketos/
