@@ -26,6 +26,14 @@ CONFIG_HW_RANDOM_VIRTIO=y
 CONFIG_VIRTIO_INPUT=y
 CONFIG_VSOCKETS=y
 
+# --- initramfs support (REQUIRED: postmarketos-initramfs runs from it) ---
+CONFIG_BLK_DEV_INITRD=y
+CONFIG_RD_GZIP=y
+CONFIG_RD_ZSTD=y
+CONFIG_DEVTMPFS=y
+CONFIG_DEVTMPFS_MOUNT=y
+CONFIG_BLK_DEV_RAM=y
+
 # --- storage / fs (postmarketOS rootfs, ext4/f2fs, image in a virtio disk) ---
 CONFIG_EXT4_FS=y
 CONFIG_F2FS_FS=y
@@ -60,7 +68,6 @@ CONFIG_COMMON_CLK_MT6795=n
 # --- Android/GKI flavoured bits that postmarketOS userspace likes ---
 CONFIG_ANDROID_BINDER_IPC=y
 CONFIG_ANDROID_BINDERFS=y
-CONFIG_ASHMEM=y
 CONFIG_PSI=y
 CONFIG_MEMCG=y
 CONFIG_CGROUP_BPF=y

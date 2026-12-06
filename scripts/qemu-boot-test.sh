@@ -64,7 +64,7 @@ sudo chmod 666 "$IMG" 2>/dev/null || chmod 666 "$IMG" 2>/dev/null || true
 
 # --- cmdline ----------------------------------------------------------------
 # console=ttyAMA0 -> QEMU's PL011 serial (what we capture here)
-CMDLINE="console=ttyAMA0,115200 loglevel=7 pmos.debug-shell no_framebuffer=1"
+CMDLINE="console=ttyAMA0,115200 earlycon=pl011,0x9000000 loglevel=8 pmos.debug-shell no_framebuffer=1"
 log "cmdline: $CMDLINE"
 
 QEMU_BIN="${QEMU_BIN:-qemu-system-aarch64}"

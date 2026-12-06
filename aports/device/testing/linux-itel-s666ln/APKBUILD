@@ -58,6 +58,20 @@ build() {
 	make ARCH="$_carch" CC="${CC:-gcc}" \
 		KBUILD_BUILD_VERSION="$((pkgrel + 1))-$_flavor" \
 		V=0
+
+	# Enforce the requirements the initramfs/rootfs have on the kernel. Both
+	# were silently broken by the default arm64 config and are easy to lose
+	# again when the config is regenerated:
+	#  * CONFIG_BLK_DEV_INITRD: without it `mkinitfs`'s initramfs cannot run
+	#    the pmOS init script and the rootfs never gets mounted (on real
+	#    hardware *and* in QEMU the kernel would just stop silently).
+	#  * CONFIG_DEVTMPFS_MOUNT: userspace needs /dev populated by the kernel.
+	for opt in BLK_DEV_INITRD DEVTMPFS DEVTMPFS_MOUNT; do
+		grep -q "^CONFIG_$opt=y$" .config \
+			|| die "kernel config is missing CONFIG_$opt=y (see config-$_flavor.$arch)"
+	done
+	grep -q "^CONFIG_BLK_DEV_RAM=y$" .config \
+		|| warn "CONFIG_BLK_DEV_RAM is not set: postmarketos-initramfs hooks that use /dev/ram0 will fail"
 }
 
 package() {
@@ -102,5 +116,5 @@ package() {
 
 sha512sums="
 5efa2f82b9cfbd8a62d5972f26554c855f0bcbdde09b61442b8e41e0711ccebb6e49daaef74dd4e81e57305033f141e8232b491189354233a51a520f8e71283e  linux-$pkgver.tar.xz
-f6f51eb43e34a0d4a8013936f2419cee80b6f48d93a319c4bd872db5fa8c43f88f52da85c1cac77577ac4112747f6fc95b600ac941fc8dd0f15a7b23805842eb  config-$_flavor.aarch64
+f8be6c857aa5fcad3549c39cc3e8e9b8abda3f4e078aa6dcc216ade81ead0c1b16e6a3d6106b5a89a86801c7636c69e45bbcc39b5a0bf5989685582e539895c5  config-$_flavor.aarch64
 "
