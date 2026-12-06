@@ -84,12 +84,12 @@ jobs:
           # exact origin URL, so clone() from that URL - otherwise every command
           # dies with "pmaports: could not find remote name for any URL".
           git clone --depth 1 -b "$PMOS_CHANNEL" "$PMAPORTS_REPO" \
-            "$PMB_WORK/cache_git/pmaports"
+            "$HOME/pmaports-ext/pmaports"
           for pkg in "device-$DEVICE" "linux-$DEVICE" "linux-$DEVICE-downstream"; do
             ln -sfn "$GITHUB_WORKSPACE/aports/device/testing/$pkg" \
-                    "$PMB_WORK/cache_git/pmaports/device/testing/$pkg"
+                    "$HOME/pmaports-ext/pmaports/device/testing/$pkg"
           done
-          ls -l "$PMB_WORK/cache_git/pmaports/device/testing/" | grep s666ln
+          ls -l "$HOME/pmaports-ext/pmaports/device/testing/" | grep s666ln
         env:
           # upstream has migrated to gitlab.postmarketos.org; using the same URL
           # for clone + the remote avoids pmbootstrap's "could not find remote
@@ -102,7 +102,8 @@ jobs:
           mkdir -p "$HOME/.config"
           cat > "$HOME/.config/pmbootstrap_v3.cfg" <<EOF
           [pmbootstrap]
-          aports = $PMB_WORK/cache_git/pmaports
+          work = $PMB_WORK
+          aports = $HOME/pmaports-ext/pmaports
           device = $DEVICE
           kernel = ${{ inputs.kernel || 'mainline' }}
           ui = console
@@ -121,12 +122,14 @@ jobs:
           alpine = https://dl-cdn.alpinelinux.org/alpine/
           EOF
           cat "$HOME/.config/pmbootstrap_v3.cfg"
-          pmbootstrap status
+          # the work dir does not exist yet -> status is expected to complain once
+          pmbootstrap work_migrate || true
+          pmbootstrap status || true
 
       - name: pmbootstrap init (creates chroots; work path + pmaports already set)
         run: |
           set -eux
-          yes "" | timeout 1800 pmbootstrap -q --details-to-stdout init || true
+          timeout 1800 pmbootstrap -q --details-to-stdout init || true
           pmbootstrap config device
           pmbootstrap config kernel
 
