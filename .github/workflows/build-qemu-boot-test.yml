@@ -94,7 +94,7 @@ jobs:
           # upstream has migrated to gitlab.postmarketos.org; using the same URL
           # for clone + the remote avoids pmbootstrap's "could not find remote
           # name for any URL" error
-          PMAPORTS_REPO: https://gitlab.postmarketos.org/postmarketOS/pmaports.git
+          PMAPORTS_REPO: https://gitlab.nura.eco/nura/pmaports.git
 
       - name: Write pmbootstrap config
         run: |
