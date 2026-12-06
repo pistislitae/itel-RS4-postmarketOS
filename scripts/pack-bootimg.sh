@@ -70,7 +70,8 @@ if [ ! -e "$DTB" ]; then
 	fi
 fi
 
-CMDLINE="$deviceinfo_kernel_cmdline"
+# kernel-related deviceinfo vars are suffixed (multi-kernel device)
+CMDLINE="${deviceinfo_kernel_cmdline:-${deviceinfo_kernel_cmdline_mainline:-${deviceinfo_kernel_cmdline_downstream:-}}}"
 OFF_BASE="${deviceinfo_flash_offset_base:-0x3fff8000}"
 OFF_KERNEL="${deviceinfo_flash_offset_kernel:-0x00008000}"
 OFF_RAMDISK="${deviceinfo_flash_offset_ramdisk:-0x26f08000}"

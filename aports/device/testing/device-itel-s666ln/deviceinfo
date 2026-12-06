@@ -11,7 +11,7 @@ deviceinfo_name="itel RS4"
 deviceinfo_manufacturer="itel"
 deviceinfo_codename="itel-s666ln"
 deviceinfo_year="2023"
-deviceinfo_dtb="mediatek/mt6789"
+deviceinfo_dtb_mainline="mediatek/mt6789"
 deviceinfo_arch="aarch64"
 
 # Device related
@@ -59,7 +59,10 @@ deviceinfo_flash_fastboot_partition_rootfs="userdata"
 deviceinfo_flash_fastboot_partition_dtbo="dtbo"
 
 # Kernel cmdline (used by pmbootstrap + scripts/pack-bootimg.sh)
-deviceinfo_kernel_cmdline="bootopt=64S3,32N2,64N2 androidboot.serialconsole=0 log_buf_len=1024K firmware_class.path=/lib/firmware/postmarketos"
+# NOTE: with more than one kernel subpackage every kernel-related variable must
+# carry the kernel suffix, otherwise abuild rejects the device package with
+# "variable 'deviceinfo_kernel_cmdline' should contain a kernel subpackage suffix".
+deviceinfo_kernel_cmdline_mainline="bootopt=64S3,32N2,64N2 androidboot.serialconsole=0 log_buf_len=1024K firmware_class.path=/lib/firmware/postmarketos"
 
 # Downstream kernel (Android 5.10 GKI based) related
 deviceinfo_kernel_cmdline_downstream="bootopt=64S3,32N2,64N2 androidboot.serialconsole=0 log_buf_len=1024K firmware_class.path=/lib/firmware/postmarketos"
