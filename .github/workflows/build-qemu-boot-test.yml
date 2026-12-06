@@ -139,9 +139,10 @@ jobs:
       - name: Build the kernel package + rootfs image (pmbootstrap install)
         run: |
           set -eux
+          set -o pipefail   # tee must not mask a failing pmbootstrap install
           pmbootstrap -q --details-to-stdout install \
             --split --filesystem ext4 --no-sshd \
-            --password "${{ github.run_id }}" \
+            --password "147258" \
             2>&1 | tee "$OUT_DIR/install.log"
           du -sh "$PMB_WORK/chroot_native/home/pmos/rootfs"/* || true
 

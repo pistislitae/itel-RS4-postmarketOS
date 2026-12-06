@@ -66,18 +66,29 @@ package() {
 	# NOTE: INSTALL_MOD_PATH must point below /usr - abuild (merged-usr Alpine)
 	# rejects modules under /lib, and mkinitfs looks for
 	# /usr/lib/modules/<release>/modules.dep inside the installed rootfs.
-	make zinstall modules_install dtbs_install \
+	# `make modules_install` drops kernel symlinks that abort depmod, so only
+	# the kernel image + dtbs are installed by make here.
+	make zinstall dtbs_install \
 		ARCH="$_carch" INSTALL_PATH="$pkgdir"/boot \
-		INSTALL_MOD_PATH="$pkgdir"/usr INSTALL_MOD_STRIP=1 \
 		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
-	rm -f "$pkgdir"/usr/lib/modules/*/build "$pkgdir"/usr/lib/modules/*/source
 
-	# mkinitfs needs modules.dep; with a mostly builtin config (arm64 defconfig)
-	# `make modules_install` does not generate it, so run depmod explicitly.
+
+	# Modules go below /usr (merged-usr: abuild rejects /lib, mkinitfs reads
+	# /usr/lib/modules/<release>) - installed by hand so we control the layout.
 	_krel="$(cat "$builddir"/include/config/kernel.release)"
 	install -d "$pkgdir"/usr/lib/modules/"$_krel"
+	( set -e
+	  cd "$builddir"
+	  make -s ARCH="$_carch" INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_MOD_STRIP=1 modules_install
+	)
+	rm -f "$pkgdir"/usr/lib/modules/"$_krel"/build \
+		"$pkgdir"/usr/lib/modules/"$_krel"/source
+
+	# mkinitfs needs modules.dep; the mostly-builtin arm64 config emits no
+	# dependencies, so depmod must be run explicitly (-b = basedir).
 	depmod -b "$pkgdir" "$_krel"
-	ls "$pkgdir"/usr/lib/modules/"$_krel"/modules.dep >/dev/null
+	test -s "$pkgdir"/usr/lib/modules/"$_krel"/modules.dep
 
 	install -D "$builddir"/include/config/kernel.release \
 		"$pkgdir"/usr/share/kernel/$_flavor/kernel.release
