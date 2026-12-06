@@ -91,6 +91,10 @@ jobs:
                     "$HOME/pmaports-ext/pmaports/device/testing/$pkg"
           done
           ls -l "$HOME/pmaports-ext/pmaports/device/testing/" | grep s666ln
+          # pre-build the little helper packages so a failure shows up here and
+          # `pmbootstrap install` does not abort in the middle of the rootfs
+          pmbootstrap -q --details-to-stdout build --arch aarch64 "dtb-$DEVICE" \
+            2>&1 | tail -20
         env:
           # upstream has migrated to gitlab.postmarketos.org; using the same URL
           # for clone + the remote avoids pmbootstrap's "could not find remote

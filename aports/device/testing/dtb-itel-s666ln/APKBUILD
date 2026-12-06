@@ -33,9 +33,11 @@ source="
 
 build() {
 	# fdt magic (0xd00dfeed) + plausible size
-	_magic=$(head -c 4 "$srcdir"/mt6789.dtb | od -An -tx1 | tr -d ' \n')
-	[ "$_magic" = "d00dfeed" ] || die "mt6789.dtb is not a flattened device tree"
-	[ "$(stat -c %s "$srcdir"/mt6789.dtb)" -gt 100000 ] || die "mt6789.dtb too small"
+	_size=$(wc -c < "$srcdir"/mt6789.dtb)
+	_magic=$(od -An -N4 -tx1 "$srcdir"/mt6789.dtb | tr -dc 'a-f0-9')
+	echo "mt6789.dtb: magic=$_magic size=$_size"
+	[ "$_magic" = "d00dfeed" ] || die "mt6789.dtb is not a flattened device tree (magic=$_magic)"
+	[ "$_size" -gt 100000 ] || die "mt6789.dtb too small ($_size bytes)"
 }
 
 package() {
