@@ -56,7 +56,6 @@ deviceinfo_bootimg_custom_args="--header_version 4"
 # writing the boot partition only; rootfs goes to userdata/partition on SD.
 deviceinfo_flash_fastboot_partition_kernel="boot"
 deviceinfo_flash_fastboot_partition_rootfs="userdata"
-deviceinfo_flash_fastboot_partition_dtbo="dtbo"
 
 # Kernel cmdline (used by pmbootstrap + scripts/pack-bootimg.sh)
 # NOTE: with more than one kernel subpackage every kernel-related variable must
