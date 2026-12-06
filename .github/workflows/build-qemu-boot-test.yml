@@ -74,16 +74,17 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           pmbootstrap --version
         env:
-          PMB_REPO: https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git
+          PMB_REPO: https://gitlab.nura.eco/nura/pmbootstrap.git
 
       - name: Clone pmaports and link this repo's packages
         run: |
           set -eux
+          # NOTE: postmarketOS now lives on gitlab.nura.eco (gitlab.postmarketos.org
+          # redirects there). pmbootstrap identifies the pmaports checkout by the
+          # exact origin URL, so clone() from that URL - otherwise every command
+          # dies with "pmaports: could not find remote name for any URL".
           git clone --depth 1 -b "$PMOS_CHANNEL" "$PMAPORTS_REPO" \
             "$PMB_WORK/cache_git/pmaports"
-          # pmbootstrap matches the pmaports remote by URL, so add the upstream
-          # remote it expects
-          git -C "$PMB_WORK/cache_git/pmaports" remote set-url origin "$PMAPORTS_REPO"
           for pkg in "device-$DEVICE" "linux-$DEVICE" "linux-$DEVICE-downstream"; do
             ln -sfn "$GITHUB_WORKSPACE/aports/device/testing/$pkg" \
                     "$PMB_WORK/cache_git/pmaports/device/testing/$pkg"
