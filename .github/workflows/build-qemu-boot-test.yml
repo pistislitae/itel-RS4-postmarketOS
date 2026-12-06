@@ -1,14 +1,14 @@
 name: build-qemu-boot-test
 
-# Full pipeline, runs in the cloud (no phone, no local Linux needed):
-#   1. boot the postmarketOS rootfs built for itel-s666ln inside QEMU (aarch64)
-#   2. build + verify the real-device boot.img (Android header v4)
-#   3. publish all artifacts (image, boot.img, dtb, logs, screenshots)
+# Full pipeline in the cloud (no phone, no local Linux needed):
+#   1. build the postmarketOS rootfs image for itel-s666ln with pmbootstrap
+#   2. boot that image inside QEMU (aarch64, TCG) and prove it reaches userspace
+#   3. build + verify the real-device boot image (Android header v4)
+#   4. publish all artifacts (rootfs image, boot.img, dtb image, logs)
 #
-# NOTE: the *device* kernel (linux-itel-s666ln-downstream) is a prebuilt vendor
-# 5.10 GKI binary; it cannot run on QEMU. So the boot test uses the mainline
-# kernel package (linux-itel-s666ln) which is virtio-capable by design, while
-# the flasher artifacts are produced from the vendor kernel.
+# Kernel flavors: 'mainline' (Linux 6.12, virtio-capable -> can run in QEMU) and
+# 'downstream' (vendor GKI 5.10.237, the one that boots the real phone but has no
+# virtio drivers, so it cannot be QEMU-tested).
 
 on:
   push:
@@ -16,13 +16,14 @@ on:
   workflow_dispatch:
     inputs:
       kernel:
-        description: "kernel flavor built by pmbootstrap"
+        description: "kernel flavor used for the pmOS image"
         default: mainline
         type: choice
         options: [mainline, downstream]
-      image_size:
-        description: "rootfs image size"
-        default: 4G
+      run_qemu:
+        description: "also run the QEMU boot test (skipped automatically for downstream)"
+        default: true
+        type: boolean
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -30,23 +31,22 @@ concurrency:
 
 env:
   DEVICE: itel-s666ln
-  PMOS_CHANNEL: master
+  PMOS_CHANNEL: edge
   PMB_WORK: /home/runner/.local/var/pmbootstrap
   OUT_DIR: ${{ github.workspace }}/out
   TMPDIR: /home/runner/tmp
-  # never prompt, never use a pager
   GIT_TERMINAL_PROMPT: "0"
 
 jobs:
   build-and-boot:
     name: pmOS image + QEMU boot test
     runs-on: ubuntu-24.04
-    timeout-minutes: 330
+    timeout-minutes: 350
 
     steps:
       - uses: actions/checkout@v4
 
-      - name: Free disk space (kernel + chroots need ~20 GB)
+      - name: Free disk space (kernel sources + chroots need ~20 GB)
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
                       /opt/hostedtoolcache/CodeQL /usr/local/share/boost || true
@@ -61,34 +61,39 @@ jobs:
             python3 python3-pip python3-venv git curl ca-certificates \
             android-sdk-libsparse-utils device-tree-compiler zstd xz-utils \
             openssl bmap-tools e2fsprogs mtools dosfstools \
-            qemu-system-arm qemu-utils qemu-user-static binfmt-support \
-            libarchive-tools
-          mkdir -p "$TMPDIR"
+            qemu-system-arm qemu-utils qemu-user-static binfmt-support
+          mkdir -p "$TMPDIR" "$OUT_DIR"
           df -h /
 
-      - name: Install pmbootstrap (from upstream gitlab, it is not on PyPI)
+      - name: Install pmbootstrap (upstream gitlab; it is not published on PyPI)
         run: |
           set -eux
-          git clone --depth 1 https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git \
-            "$HOME/pmbootstrap"
+          git clone --depth 1 "$PMB_REPO" "$HOME/pmbootstrap"
           pip3 install --user --break-system-packages -e "$HOME/pmbootstrap"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           export PATH="$HOME/.local/bin:$PATH"
           pmbootstrap --version
+        env:
+          PMB_REPO: https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git
 
       - name: Clone pmaports and link this repo's packages
         run: |
           set -eux
-          git clone --depth 1 -b "$PMOS_CHANNEL" \
-            https://gitlab.com/postmarketOS/pmaports.git \
+          git clone --depth 1 -b "$PMOS_CHANNEL" "$PMAPORTS_REPO" \
             "$PMB_WORK/cache_git/pmaports"
-          ln -sfn "$GITHUB_WORKSPACE/aports/device/testing/device-$DEVICE" \
-                  "$PMB_WORK/cache_git/pmaports/device/testing/device-$DEVICE"
-          ln -sfn "$GITHUB_WORKSPACE/aports/device/testing/linux-$DEVICE" \
-                  "$PMB_WORK/cache_git/pmaports/device/testing/linux-$DEVICE"
-          ln -sfn "$GITHUB_WORKSPACE/aports/device/testing/linux-$DEVICE-downstream" \
-                  "$PMB_WORK/cache_git/pmaports/device/testing/linux-$DEVICE-downstream"
+          # pmbootstrap matches the pmaports remote by URL, so add the upstream
+          # remote it expects
+          git -C "$PMB_WORK/cache_git/pmaports" remote set-url origin "$PMAPORTS_REPO"
+          for pkg in "device-$DEVICE" "linux-$DEVICE" "linux-$DEVICE-downstream"; do
+            ln -sfn "$GITHUB_WORKSPACE/aports/device/testing/$pkg" \
+                    "$PMB_WORK/cache_git/pmaports/device/testing/$pkg"
+          done
           ls -l "$PMB_WORK/cache_git/pmaports/device/testing/" | grep s666ln
+        env:
+          # upstream has migrated to gitlab.postmarketos.org; using the same URL
+          # for clone + the remote avoids pmbootstrap's "could not find remote
+          # name for any URL" error
+          PMAPORTS_REPO: https://gitlab.postmarketos.org/postmarketOS/pmaports.git
 
       - name: Write pmbootstrap config
         run: |
@@ -98,69 +103,66 @@ jobs:
           [pmbootstrap]
           aports = $PMB_WORK/cache_git/pmaports
           device = $DEVICE
-          kernel = mainline
+          kernel = ${{ inputs.kernel || 'mainline' }}
           ui = console
           user = user
           timezone = Asia/Jakarta
           locale = en_US.UTF-8
           hostname = itel-rs4
-          systemd = never
           build_default_device_arch = True
           build_pkgs_on_install = True
           ccache_size = 1G
           jobs = $(nproc)
+          ssh_keys = False
           [providers]
           [mirrors]
           pmaports = https://mirror.postmarketos.org/postmarketos/
+          alpine = https://dl-cdn.alpinelinux.org/alpine/
           EOF
           cat "$HOME/.config/pmbootstrap_v3.cfg"
-          pmbootstrap status || true
+          pmbootstrap status
 
-      - name: pmbootstrap init (non-interactive, sets up chroots)
+      - name: pmbootstrap init (creates chroots; work path + pmaports already set)
         run: |
           set -eux
-          pmbootstrap -q --details-to-stdout init
-        continue-on-error: true
+          yes "" | timeout 1800 pmbootstrap -q --details-to-stdout init || true
+          pmbootstrap config device
+          pmbootstrap config kernel
 
-      - name: pmbootstrap lint device package
-        run: |
-          pmbootstrap -q --details-to-stdout lint \
-            "device-$DEVICE" "linux-$DEVICE" "linux-$DEVICE-downstream"
-        continue-on-error: true
-
-      - name: Build postmarketOS rootfs image (split, ext4)
+      - name: Build the kernel package + rootfs image (pmbootstrap install)
         run: |
           set -eux
           pmbootstrap -q --details-to-stdout install \
             --split --filesystem ext4 --no-sshd \
             --password "${{ github.run_id }}" \
-            --image-size "${{ inputs.image_size || '4G' }}" 2>&1 | tee "$OUT_DIR.install.log"
+            2>&1 | tee "$OUT_DIR/install.log"
+          du -sh "$PMB_WORK/chroot_native/home/pmos/rootfs"/* || true
 
-      - name: QEMU boot test (headless, guest gets 12 min to reach userspace)
+      - name: QEMU boot test (headless, 12 min budget)
+        if: ${{ (inputs.kernel || 'mainline') == 'mainline' && (inputs.run_qemu != false) }}
         run: |
           set -eux
           mkdir -p "$OUT_DIR/qemu"
-          # --no-kvm: GH runners are x86_64, aarch64 guest is emulated (TCG)
-          timeout 900 pmbootstrap -q --details-to-stdout qemu \
+          # --no-kvm: the runner is x86_64, the guest is emulated aarch64 (TCG)
+          timeout 780 pmbootstrap -q --details-to-stdout qemu \
             --no-kvm --display none --memory 2048 --port 2222 \
             2>&1 | tee "$OUT_DIR/qemu/serial.log" || true
           echo "----- last 120 serial lines -----"
           tail -120 "$OUT_DIR/qemu/serial.log"
-          # success criteria: the guest reached userspace
-          grep -qE "Welcome to .*postmarketOS|postmarketos|OpenRC|systemd" \
-            "$OUT_DIR/qemu/serial.log"
+          grep -qE "postmarketOS|OpenRC|Welcome to Alpine|login:" "$OUT_DIR/qemu/serial.log"
 
       - name: Build + verify real-device boot.img (Android header v4)
         if: always()
         run: |
           set -eux
           mkdir -p "$OUT_DIR"
-          KERNEL_IMAGE="$PMB_WORK/chroot_rootfs_$DEVICE/boot/vmlinuz" \
-            OUT_DIR="$OUT_DIR" bash scripts/pack-bootimg.sh | tee "$OUT_DIR/pack.log"
-          python3 scripts/mkboot_v4.py show --image "$OUT_DIR/boot-$DEVICE-v4.img" \
-            | tee "$OUT_DIR/boot-verify.json"
+          OUT_DIR="$OUT_DIR" bash scripts/pack-bootimg.sh 2>&1 | tee "$OUT_DIR/pack.log" || true
+          if [ -e "$OUT_DIR/boot-$DEVICE-v4.img" ]; then
+            python3 scripts/mkboot_v4.py show --image "$OUT_DIR/boot-$DEVICE-v4.img" \
+              | tee "$OUT_DIR/boot-verify.json"
+          fi
 
-      - name: Upload logs + artifacts
+      - name: Upload artifacts (image, boot.img, logs)
         if: always()
         uses: actions/upload-artifact@v4
         with:

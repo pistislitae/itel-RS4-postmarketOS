@@ -3,7 +3,7 @@
 pkgname=device-itel-s666ln
 pkgdesc="itel RS4 (MediaTek Helio G99 Ultimate / MT6789)"
 pkgver=1
-pkgrel=0
+pkgrel=1
 url="https://github.com/pistislitae/itel-RS4-postmarketOS"
 license="MIT"
 arch="aarch64"
@@ -18,6 +18,13 @@ makedepends="devicepkg-dev"
 source="
 	deviceinfo
 "
+# Two selectable kernels; 'pmbootstrap init' asks which one to use.
+#   mainline   -> Linux 6.12 (bring-up / QEMU boot test, no mt6789 support yet)
+#   downstream -> vendor GKI 5.10.237 prebuilt (the one that can boot the phone)
+subpackages="
+	$pkgname-kernel-mainline:kernel_mainline
+	$pkgname-kernel-downstream:kernel_downstream
+"
 
 build() {
 	devicepkg_build $startdir $pkgname
@@ -25,6 +32,18 @@ build() {
 
 package() {
 	devicepkg_package $startdir $pkgname
+}
+
+kernel_mainline() {
+	pkgdesc="Mainline Linux 6.12 (bring-up only: no mt6789 support upstream yet)"
+	depends="linux-itel-s666ln"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+}
+
+kernel_downstream() {
+	pkgdesc="Vendor GKI 5.10.237 (boots on the itel RS4 hardware)"
+	depends="linux-itel-s666ln-downstream"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
 }
 
 sha512sums="
