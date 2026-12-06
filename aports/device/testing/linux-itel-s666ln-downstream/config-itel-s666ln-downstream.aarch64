@@ -1,0 +1,14 @@
+# Alpine kernel package config for linux-itel-s666ln-downstream.
+#
+# No compilation happens in this package (the vendor GKI 5.10.237 artifacts are
+# shipped prebuilt), so this file only documents which vendor configuration the
+# build corresponds to and is installed to /boot/config for reference.
+#
+# Reference: Evolution-X-Devices/device_itel_S666LN-kernel @ fa7dc68
+#   ramdisk/modules.load        -> modules loaded from initramfs
+#   vendor_dlkm/modules.load    -> modules loaded from vendor_dlkm
+#   dtb/mt6789.dtb, dtbo.img    -> vendor device tree (installed as-is)
+CONFIG_LOCALVERSION="-android12-9-00013-gd09ef2e980e0-ab13968955"
+CONFIG_ARM64_VA_BITS_39=y
+CONFIG_MODULES=y
+CONFIG_MTK_GZVM=m

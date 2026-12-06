@@ -1,4 +1,5 @@
 # Reference: <https://postmarketos.org/devicepkg>
+# Maintainer: itel RS4 (S666LN) port <postmarketos@localhost>
 # Downstream (vendor GKI 5.10.237) kernel package for the itel RS4 (S666LN).
 #
 # This is the kernel that can actually drive this phone today: a MediaTek GKI
@@ -83,5 +84,5 @@ package() {
 
 sha512sums="
 e763d6d57948c62c663e293a299a784d03f1eb40b56bd6dc40daf534bc67283379636da99f0b04133c38bc4e9ef8d307a9093cc69c8d33951562c1166e5debfb  $_krepo.tar.gz
-SKIP  $_config
+60be8a73b59d4d517156d30338aa74b60cdd3466ff4561716e1f53c1bb99cc56f9177be05bf4ef7bf3976445831f0c870cafb709126c5d62f471e420a5e4d665  $_config
 "

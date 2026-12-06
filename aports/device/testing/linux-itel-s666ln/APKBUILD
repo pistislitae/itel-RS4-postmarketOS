@@ -1,4 +1,5 @@
 # Reference: <https://postmarketos.org/devicepkg>
+# Maintainer: itel RS4 (S666LN) port <postmarketos@localhost>
 # Mainline Linux kernel package for the itel RS4 (S666LN) / MediaTek MT6789.
 #
 # IMPORTANT (current status, see docs/STATUS.md):
@@ -73,5 +74,5 @@ package() {
 
 sha512sums="
 5efa2f82b9cfbd8a62d5972f26554c855f0bcbdde09b61442b8e41e0711ccebb6e49daaef74dd4e81e57305033f141e8232b491189354233a51a520f8e71283e  linux-$pkgver.tar.xz
-SKIP  config-$_flavor.aarch64
+f6f51eb43e34a0d4a8013936f2419cee80b6f48d93a319c4bd872db5fa8c43f88f52da85c1cac77577ac4112747f6fc95b600ac941fc8dd0f15a7b23805842eb  config-$_flavor.aarch64
 "
