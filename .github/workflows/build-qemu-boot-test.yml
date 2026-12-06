@@ -85,7 +85,8 @@ jobs:
           # dies with "pmaports: could not find remote name for any URL".
           git clone --depth 1 -b "$PMOS_CHANNEL" "$PMAPORTS_REPO" \
             "$HOME/pmaports-ext/pmaports"
-          for pkg in "device-$DEVICE" "linux-$DEVICE" "linux-$DEVICE-downstream"; do
+          for pkg in "device-$DEVICE" "linux-$DEVICE" "linux-$DEVICE-downstream" \
+                     "dtb-$DEVICE"; do
             ln -sfn "$GITHUB_WORKSPACE/aports/device/testing/$pkg" \
                     "$HOME/pmaports-ext/pmaports/device/testing/$pkg"
           done

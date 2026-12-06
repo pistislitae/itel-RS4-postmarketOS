@@ -1,0 +1,49 @@
+# Reference: <https://postmarketos.org/devicepkg>
+# Maintainer: itel RS4 (S666LN) port <pmos.s666ln@proton.me>
+# Vendor device-tree blob for the itel RS4 (S666LN / MediaTek MT6789).
+#
+# Why this package exists:
+#   boot-deploy runs `mkbootimg --header_version 4 --dtb "$_dtb"` for header
+#   v3/v4 devices and aborts when no dtb can be found:
+#     mkbootimg: error: argument --dtb: can't open '': No such file or directory
+#   Upstream Linux 6.12 has no mt6789.dtsi, so linux-itel-s666ln cannot install
+#   arch/arm64/boot/dts/mediatek/mt6789.dtb. The RS4 bootloader appends the
+#   (untouched) vendor dtbo partition itself, but boot-deploy still needs *a*
+#   dtb file to hand to mkbootimg, so we ship the vendor blob here under the
+#   name boot-deploy looks for.
+#
+#   When mt6789 support lands upstream this package can be dropped and the
+#   mainline kernel will provide mediatek/mt6789.dtb directly.
+pkgname=dtb-itel-s666ln
+pkgver=1
+pkgrel=0
+pkgdesc="Vendor mt6789 device tree (itel RS4 / S666LN) for boot-deploy"
+arch="aarch64"
+url="https://github.com/pistislitae/itel-RS4-postmarketOS"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps !net"
+
+# Vendor kernel artifact repository (same commit as linux-itel-s666ln-downstream)
+_krepo="Evolution-X-Devices/kernel_itel_S666LN"
+_kcommit="fa7dc68c39e5b4fd524252cd77a7683a0d6db2b8"
+
+source="
+	mt6789.dtb::https://raw.githubusercontent.com/$_krepo/$_kcommit/dtb/mt6789.dtb
+"
+
+build() {
+	# fdt magic (0xd00dfeed) + plausible size
+	_magic=$(head -c 4 "$srcdir"/mt6789.dtb | od -An -tx1 | tr -d ' \n')
+	[ "$_magic" = "d00dfeed" ] || die "mt6789.dtb is not a flattened device tree"
+	[ "$(stat -c %s "$srcdir"/mt6789.dtb)" -gt 100000 ] || die "mt6789.dtb too small"
+}
+
+package() {
+	# boot-deploy searches /boot/dtbs*/<deviceinfo_dtb>.dtb
+	install -Dm644 "$srcdir"/mt6789.dtb \
+		"$pkgdir"/boot/dtbs/mediatek/mt6789.dtb
+}
+
+sha512sums="
+d91fccf01e9084f09df986cec7b93bd0e6ad7628d427a7516e867e1687d4f1029ae68160862adbd65827fa1bf708b8635ffb3532f76def0ee327f0800515dd7b  mt6789.dtb
+"

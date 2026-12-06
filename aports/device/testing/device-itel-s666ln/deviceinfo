@@ -12,11 +12,10 @@ deviceinfo_manufacturer="itel"
 deviceinfo_codename="itel-s666ln"
 deviceinfo_year="2023"
 deviceinfo_arch="aarch64"
-# NOTE: no deviceinfo_dtb for the mainline kernel - upstream linux 6.12 has no
-# mt6789.dtsi, so arch/arm64/boot/dts/mediatek/mt6789.dtb does not get built and
-# boot-deploy would abort ("Unable to find mediatek/mt6789.dtb"). The RS4
-# bootloader appends the (untouched) vendor dtbo partition itself, so a dtb is
-# not needed in boot.img. The downstream kernel ships the vendor dtb instead.
+# Upstream linux 6.12 has no mt6789.dtsi, so the kernel package cannot provide
+# mediatek/mt6789.dtb. boot-deploy still requires a dtb for header v4, so the
+# vendor blob comes from the dtb-itel-s666ln package (pulled in via
+# deviceinfo_dtb_mainline + the device package's depends).
 
 # Device related
 deviceinfo_chassis="handset"
@@ -25,6 +24,9 @@ deviceinfo_external_storage="true"
 deviceinfo_screen_width="720"
 deviceinfo_screen_height="1612"
 deviceinfo_gpu_accelerated="false"
+
+# boot-deploy wants /boot/dtbs*/mediatek/mt6789.dtb (vendor blob package)
+deviceinfo_dtb_mainline="mediatek/mt6789"
 
 # Bootloader related
 # Stock boot image is Android boot header v4 (GKI, no dtb inside boot.img,

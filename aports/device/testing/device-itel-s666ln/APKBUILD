@@ -13,6 +13,7 @@ depends="
 	mkbootimg
 	postmarketos-base
 	linux-itel-s666ln
+	dtb-itel-s666ln
 	postmarketos-boot-hwtest
 "
 makedepends="devicepkg-dev"
@@ -48,5 +49,5 @@ kernel_downstream() {
 }
 
 sha512sums="
-cad707b7f2ea4a588f73f00345e420f5f0fa16fe1443d1fca711ab30f5e0ae524af49c2f542f7a5352a7cd9b75bac82890ee6e2a8cd7b96a6a6db2387cd27e0e  deviceinfo
+f648f2110901077985deec22f8c183d11446f823804b43c6b2ca1280a8918ef22fe185d3394842708316f317a08e112e1c44742e1cc359e37044dc1def5cd380  deviceinfo
 "
