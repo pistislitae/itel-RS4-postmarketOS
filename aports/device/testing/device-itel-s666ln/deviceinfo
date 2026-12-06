@@ -67,6 +67,3 @@ deviceinfo_kernel_cmdline_mainline="bootopt=64S3,32N2,64N2 androidboot.serialcon
 # Downstream kernel (Android 5.10 GKI based) related
 deviceinfo_kernel_cmdline_downstream="bootopt=64S3,32N2,64N2 androidboot.serialconsole=0 log_buf_len=1024K firmware_class.path=/lib/firmware/postmarketos"
 deviceinfo_flash_fastboot_partition_dtbo_downstream="dtbo"
-
-# Mainline kernel (needs a proper mainline mt6789 port; kept for future work)
-# deviceinfo_dtb_mainline="mediatek/mt6789-itel-s666ln"
