@@ -116,6 +116,7 @@ jobs:
           ccache_size = 1G
           jobs = $(nproc)
           ssh_keys = False
+          service_manager = none
           [providers]
           [mirrors]
           pmaports = https://mirror.postmarketos.org/postmarketos/
@@ -126,12 +127,14 @@ jobs:
           pmbootstrap work_migrate || true
           pmbootstrap status || true
 
-      - name: pmbootstrap init (creates chroots; work path + pmaports already set)
+      - name: pmbootstrap init (work path + pmaports + device/kernel are preset)
         run: |
           set -eux
-          timeout 1800 pmbootstrap -q --details-to-stdout init || true
-          pmbootstrap config device
-          pmbootstrap config kernel
+          # everything init would ask for is already in the config, so answering
+          # with the default (empty line) for the remaining questions is fine
+          yes "" | timeout 1800 pmbootstrap -q --details-to-stdout init || true
+          pmbootstrap config device || true
+          pmbootstrap config kernel || true
 
       - name: Build the kernel package + rootfs image (pmbootstrap install)
         run: |
