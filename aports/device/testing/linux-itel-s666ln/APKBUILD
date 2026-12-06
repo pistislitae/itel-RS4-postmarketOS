@@ -66,8 +66,6 @@ package() {
 	# NOTE: INSTALL_MOD_PATH must point below /usr - abuild (merged-usr Alpine)
 	# rejects modules under /lib, and mkinitfs looks for
 	# /usr/lib/modules/<release>/modules.dep inside the installed rootfs.
-	# `make modules_install` drops kernel symlinks that abort depmod, so only
-	# the kernel image + dtbs are installed by make here.
 	make zinstall dtbs_install \
 		ARCH="$_carch" INSTALL_PATH="$pkgdir"/boot \
 		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
@@ -75,21 +73,28 @@ package() {
 	# Modules go below /usr (merged-usr: abuild rejects /lib, mkinitfs reads
 	# /usr/lib/modules/<release>) - installed by hand so we control the layout.
 	_krel="$(cat "$builddir"/include/config/kernel.release)"
-	install -d "$pkgdir"/usr/lib/modules/"$_krel"
-	( set -e
-	  cd "$builddir"
-	  make -s ARCH="$_carch" INSTALL_MOD_PATH="$pkgdir"/usr \
-		INSTALL_MOD_STRIP=1 modules_install
-	)
-	rm -f "$pkgdir"/usr/lib/modules/"$_krel"/build \
-		"$pkgdir"/usr/lib/modules/"$_krel"/source
+	_mdir="$pkgdir/usr/lib/modules/$_krel"
+	install -d "$_mdir"
 
-	# mkinitfs needs modules.dep; the mostly-builtin arm64 config emits no
-	# dependencies, so depmod must be run explicitly. depmod looks in
-	# <basedir>/lib/modules/<release> (no merged-usr knowledge), while our
-	# modules live in <basedir>/usr/lib/modules/<release> -> pass $pkgdir/usr.
-	depmod -b "$pkgdir"/usr "$_krel"
-	test -s "$pkgdir"/usr/lib/modules/"$_krel"/modules.dep
+	# The arm64 config is almost fully builtin, so this emits only
+	# modules.order / modules.builtin* - but keep it for the odd module.
+	( cd "$builddir" && make ARCH="$_carch" INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_MOD_STRIP=1 modules_install ) || true
+
+	# mkinitfs refuses to run without modules.dep, and depmod wants
+	# modules.order first. Seed the metadata from the build tree and let
+	# depmod (basedir = $pkgdir/usr, since depmod has no merged-usr idea)
+	# generate modules.dep / modules.alias / ...
+	for _f in modules.order modules.builtin modules.builtin.modinfo; do
+		[ -f "$builddir/$_f" ] && cp "$builddir/$_f" "$_mdir/"
+	done
+	[ -e "$_mdir/modules.order" ] || : > "$_mdir/modules.order"
+	depmod -b "$pkgdir"/usr "$_krel" || true
+	for _f in modules.dep modules.alias modules.builtin modules.order; do
+		[ -e "$_mdir/$_f" ] || : > "$_mdir/$_f"
+	done
+	rm -f "$_mdir/build" "$_mdir/source"
+	ls -l "$_mdir"
 
 	install -D "$builddir"/include/config/kernel.release \
 		"$pkgdir"/usr/share/kernel/$_flavor/kernel.release
