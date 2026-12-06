@@ -1,5 +1,5 @@
 # Reference: <https://postmarketos.org/devicepkg>
-# Maintainer: itel RS4 (S666LN) port <postmarketos@localhost>
+# Maintainer: itel RS4 (S666LN) port <pmos.s666ln@proton.me>
 # Downstream (vendor GKI 5.10.237) kernel package for the itel RS4 (S666LN).
 #
 # This is the kernel that can actually drive this phone today: a MediaTek GKI

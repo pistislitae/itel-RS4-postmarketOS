@@ -1,5 +1,5 @@
 # Reference: <https://postmarketos.org/devicepkg>
-# Maintainer: itel RS4 (S666LN) port <postmarketos@localhost>
+# Maintainer: itel RS4 (S666LN) port <pmos.s666ln@proton.me>
 pkgname=device-itel-s666ln
 pkgdesc="itel RS4 (MediaTek Helio G99 Ultimate / MT6789)"
 pkgver=1
