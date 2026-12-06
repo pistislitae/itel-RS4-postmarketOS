@@ -1,0 +1,34 @@
+/*
+ * Placeholder device tree for the itel RS4 (S666LN) / MediaTek MT6789.
+ *
+ * IMPORTANT: this is NOT a working hardware description. Upstream Linux has no
+ * mt6789.dtsi yet (no SoC support at all), so there is no real mainline dtb for
+ * this phone. This skeleton only exists because boot-deploy always passes
+ * --dtb to mkbootimg for header v3/v4 devices and aborts on an empty path:
+ *
+ *   mkbootimg: error: argument --dtb: can't open ''
+ *
+ * On real hardware the bootloader ignores the dtb inside boot.img/vendor_boot
+ * and boots with the (untouched) vendor dtb from the dtb partition plus the
+ * overlay from the dtbo partition. So a placeholder is honest here, and it
+ * keeps the boot.img layout byte-compatible with the vendor one while the
+ * mainline port is still in progress.
+ *
+ * Replace this with a real arch/arm64/boot/dts/mediatek/mt6789.dts once MT6789
+ * lands upstream.
+ */
+/dts-v1/;
+
+/ {
+	model = "itel RS4 (S666LN) - mainline placeholder";
+	compatible = "itel,s666ln", "mediatek,mt6789";
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	chosen {
+		/* filled in by the bootloader / initramfs */
+		bootargs = "";
+	};
+
+	/* no peripherals described yet: see docs/STATUS.md for the bring-up plan */
+};

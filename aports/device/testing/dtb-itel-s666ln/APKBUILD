@@ -1,43 +1,40 @@
 # Reference: <https://postmarketos.org/devicepkg>
 # Maintainer: itel RS4 (S666LN) port <pmos.s666ln@proton.me>
-# Vendor device-tree blob for the itel RS4 (S666LN / MediaTek MT6789).
+# Mainline device-tree placeholder for the itel RS4 (S666LN) / MediaTek MT6789.
 #
 # Why this package exists:
 #   boot-deploy runs `mkbootimg --header_version 4 --dtb "$_dtb"` for header
 #   v3/v4 devices and aborts when no dtb can be found:
 #     mkbootimg: error: argument --dtb: can't open '': No such file or directory
-#   Upstream Linux 6.12 has no mt6789.dtsi, so linux-itel-s666ln cannot install
-#   arch/arm64/boot/dts/mediatek/mt6789.dtb. The RS4 bootloader appends the
-#   (untouched) vendor dtbo partition itself, but boot-deploy still needs *a*
-#   dtb file to hand to mkbootimg, so we ship the vendor blob here under the
-#   name boot-deploy looks for.
+#   Upstream Linux 6.12 has no mt6789.dtsi at all, so linux-itel-s666ln cannot
+#   install arch/arm64/boot/dts/mediatek/mt6789.dtb. On the real phone the
+#   bootloader uses the vendor dtb + dtbo partitions and ignores the dtb inside
+#   boot.img, so compiling a minimal skeleton (mt6789-placeholder.dts, built
+#   here from source with dtc) is enough to let boot-deploy produce a valid
+#   boot image with the right layout.
 #
-#   When mt6789 support lands upstream this package can be dropped and the
-#   mainline kernel will provide mediatek/mt6789.dtb directly.
+#   When MT6789 lands upstream: drop this package, delete
+#   deviceinfo_dtb_mainline from the device package and let the kernel ship
+#   the real mediatek/mt6789.dtb.
 pkgname=dtb-itel-s666ln
 pkgver=1
 pkgrel=0
-pkgdesc="Vendor mt6789 device tree (itel RS4 / S666LN) for boot-deploy"
+pkgdesc="Mainline dtb placeholder (mt6789 / itel RS4) so boot-deploy can pack boot.img"
 arch="aarch64"
 url="https://github.com/pistislitae/itel-RS4-postmarketOS"
-license="GPL-2.0-only"
+license="MIT"
 options="!strip !check !tracedeps !net"
+makedepends="dtc"
 
-# Vendor kernel artifact repository (same commit as linux-itel-s666ln-downstream)
-_krepo="Evolution-X-Devices/kernel_itel_S666LN"
-_kcommit="fa7dc68c39e5b4fd524252cd77a7683a0d6db2b8"
-
-source="
-	mt6789.dtb::https://raw.githubusercontent.com/$_krepo/$_kcommit/dtb/mt6789.dtb
-"
+source="mt6789-placeholder.dts"
 
 build() {
-	# fdt magic (0xd00dfeed) + plausible size
+	dtc -I dts -O dtb -o "$srcdir"/mt6789.dtb "$srcdir"/mt6789-placeholder.dts
 	_size=$(wc -c < "$srcdir"/mt6789.dtb)
 	_magic=$(od -An -N4 -tx1 "$srcdir"/mt6789.dtb | tr -dc 'a-f0-9')
 	echo "mt6789.dtb: magic=$_magic size=$_size"
-	[ "$_magic" = "d00dfeed" ] || die "mt6789.dtb is not a flattened device tree (magic=$_magic)"
-	[ "$_size" -gt 100000 ] || die "mt6789.dtb too small ($_size bytes)"
+	[ "$_magic" = "d00dfeed" ] || die "dtc did not produce a flattened device tree (magic=$_magic)"
+	[ "$_size" -gt 64 ] || die "mt6789.dtb too small ($_size bytes)"
 }
 
 package() {
@@ -47,5 +44,5 @@ package() {
 }
 
 sha512sums="
-d91fccf01e9084f09df986cec7b93bd0e6ad7628d427a7516e867e1687d4f1029ae68160862adbd65827fa1bf708b8635ffb3532f76def0ee327f0800515dd7b  mt6789.dtb
+60c7f9d64e1bd7ac768d6b1a2f716bba8789cdb25cf7936b68dfc76c7e20005b8d4e0621023566ade82bdcc0628798b1b89e5a6d6900e46429336c92b3747bd7  mt6789-placeholder.dts
 "
