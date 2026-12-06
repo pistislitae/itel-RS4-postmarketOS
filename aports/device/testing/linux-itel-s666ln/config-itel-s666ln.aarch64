@@ -1,0 +1,75 @@
+#
+# Kernel configuration: itel RS4 (S666LN) / MediaTek MT6789 (Helio G99 Ultimate)
+#
+# Purpose of this config:
+#   * Boot on QEMU mach-virt (aarch64) -> used by CI to prove that the
+#     postmarketOS rootfs + initramfs actually boot (pmbootstrap qemu smoke test)
+#   * Compile cleanly with the mainline ARM64 defconfig as the base, so the same
+#     package can later be used for real hardware bring-up once mt6789 support
+#     exists upstream.
+#
+# It is applied on top of arch/arm64/configs/defconfig via "make olddefconfig",
+# so we only list the deltas here.
+#
+
+# --- virtio (QEMU) ---
+CONFIG_VIRTIO=y
+CONFIG_VIRTIO_PCI=y
+CONFIG_VIRTIO_MMIO=y
+CONFIG_VIRTIO_BLK=y
+CONFIG_VIRTIO_NET=y
+CONFIG_VIRTIO_CONSOLE=y
+CONFIG_VIRTIO_GPU=y
+CONFIG_DRM_VIRTIO_GPU=y
+CONFIG_SCSI_VIRTIO=y
+CONFIG_HW_RANDOM_VIRTIO=y
+CONFIG_VIRTIO_INPUT=y
+CONFIG_VSOCKETS=y
+
+# --- storage / fs (postmarketOS rootfs, ext4/f2fs, image in a virtio disk) ---
+CONFIG_EXT4_FS=y
+CONFIG_F2FS_FS=y
+CONFIG_F2FS_FS_COMPRESSION=y
+CONFIG_BLK_DEV_LOOP=y
+CONFIG_DM_CRYPT=y
+
+# --- input / display ---
+CONFIG_INPUT_EVDEV=y
+CONFIG_DRM=y
+CONFIG_DRM_FBDEV_EMULATION=y
+CONFIG_FRAMEBUFFER_CONSOLE=y
+CONFIG_LOGO=y
+
+# --- networking ---
+CONFIG_PACKET=y
+CONFIG_UNIX=y
+CONFIG_INET=y
+CONFIG_IPV6=y
+CONFIG_NET_9P=y
+CONFIG_NET_9P_VIRTIO=y
+
+# --- MediaTek / MT6789 related options that mainline already understands ---
+# (ARM64 + Mediatek pinctrl/timer/uart drivers are already in arm64 defconfig)
+CONFIG_ARM_ARCH_TIMER=y
+CONFIG_SERIAL_8250=y
+CONFIG_SERIAL_8250_CONSOLE=y
+CONFIG_SERIAL_8250_MT6577=y
+CONFIG_PINCTRL_MT6789=n
+CONFIG_COMMON_CLK_MT6795=n
+
+# --- Android/GKI flavoured bits that postmarketOS userspace likes ---
+CONFIG_ANDROID_BINDER_IPC=y
+CONFIG_ANDROID_BINDERFS=y
+CONFIG_ASHMEM=y
+CONFIG_PSI=y
+CONFIG_MEMCG=y
+CONFIG_CGROUP_BPF=y
+CONFIG_SQUASHFS=y
+CONFIG_OVERLAY_FS=y
+CONFIG_TMPFS=y
+CONFIG_TMPFS_POSIX_ACL=y
+
+# --- debugging that helps a new port ---
+CONFIG_DEBUG_INFO_NONE=y
+CONFIG_MAGIC_SYSRQ=y
+CONFIG_PANIC_ON_OOPS=n

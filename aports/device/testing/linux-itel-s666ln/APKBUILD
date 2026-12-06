@@ -1,0 +1,77 @@
+# Reference: <https://postmarketos.org/devicepkg>
+# Mainline Linux kernel package for the itel RS4 (S666LN) / MediaTek MT6789.
+#
+# IMPORTANT (current status, see docs/STATUS.md):
+#  * Upstream Linux has NO mt6789 support yet (no mt6789.dtsi in
+#    arch/arm64/boot/dts/mediatek/), so a mainline kernel cannot drive the
+#    hardware of this phone today.
+#  * This package therefore builds a *mainline* kernel (vmlinuz) which is used
+#    to (a) validate the packaging/CI pipeline and (b) run the pmOS rootfs in
+#    QEMU. For booting the real phone use linux-itel-s666ln-downstream.
+#  * When mt6789 lands upstream, everything here keeps working unchanged and
+#    the deviceinfo switch is a one-liner.
+#
+# Kernel config based on: arch/arm64/configs/defconfig
+_flavor="itel-s666ln"
+pkgname=linux-$_flavor
+pkgver=6.12.60
+pkgrel=0
+pkgdesc="Mainline Linux for itel RS4 (MT6789) - bring-up / QEMU validation"
+arch="aarch64"
+_carch="arm64"
+_config="config-$_flavor.$arch"
+url="https://github.com/pistislitae/itel-RS4-postmarketOS"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps !net pmb:cross-native"
+makedepends="
+	bash
+	bc
+	bison
+	cpio
+	dtc
+	findutils
+	flex
+	linux-headers
+	openssl-dev
+	perl
+	postmarketos-installkernel
+	xz
+"
+
+# Source
+source="
+	https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$pkgver.tar.xz
+	$_config
+"
+builddir="$srcdir/linux-$pkgver"
+
+prepare() {
+	default_prepare
+	cp "$srcdir/$_config" .config
+	make olddefconfig
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" CC="${CC:-gcc}" \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1))-$_flavor" \
+		V=0
+}
+
+package() {
+	mkdir -p "$pkgdir"/boot
+
+	make zinstall modules_install dtbs_install \
+		ARCH="$_carch" INSTALL_PATH="$pkgdir"/boot \
+		INSTALL_MOD_PATH="$pkgdir" INSTALL_MOD_STRIP=1 \
+		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
+	rm -f "$pkgdir"/lib/modules/*/build "$pkgdir"/lib/modules/*/source
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir"/usr/share/kernel/$_flavor/kernel.release
+}
+
+sha512sums="
+5efa2f82b9cfbd8a62d5972f26554c855f0bcbdde09b61442b8e41e0711ccebb6e49daaef74dd4e81e57305033f141e8232b491189354233a51a520f8e71283e  linux-$pkgver.tar.xz
+SKIP  config-$_flavor.aarch64
+"

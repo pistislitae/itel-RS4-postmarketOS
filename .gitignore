@@ -1,0 +1,9 @@
+out/
+*.img
+!aports/**/*.img
+build/
+.kernel/
+*.dtb
+!aports/**/*.dtb
+__pycache__/
+*.pyc

@@ -1,0 +1,100 @@
+name: tools-test
+
+# Fast (2-3 min) CI job: validates the pure-python boot/dtbo tooling and the
+# aports metadata of this repository on every push.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tools:
+    name: boot/dtbo tooling + aports lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install host tools
+        run: |
+          sudo apt-get -q update
+          sudo apt-get -q install -y --no-install-recommends device-tree-compiler
+
+      - name: Unit-test mkboot_v4.py (create/show/unpack roundtrip)
+        run: |
+          set -eux
+          head -c 1048576 /dev/urandom > /tmp/k.bin
+          head -c 262144  /dev/urandom > /tmp/r.bin
+          python3 scripts/mkboot_v4.py create \
+            --kernel /tmp/k.bin --ramdisk /tmp/r.bin --output /tmp/boot.img \
+            --header-version 4 --base 0x3fff8000 --kernel-offset 0x8000 \
+            --ramdisk-offset 0x26f08000 --tags-offset 0x07c88000 \
+            --cmdline "bootopt=64S3,32N2,64N2" --os-version 13.0.0
+          python3 scripts/mkboot_v4.py show --image /tmp/boot.img | tee /tmp/show.json
+          python3 scripts/mkboot_v4.py unpack --image /tmp/boot.img --dump-dir /tmp/unp
+          cmp /tmp/k.bin /tmp/unp/kernel
+          cmp <(head -c 262144 /tmp/unp/ramdisk) /tmp/r.bin
+          python3 - <<'PY'
+          import json
+          d = json.load(open('/tmp/show.json'))
+          assert d['magic'] == 'ANDROID!', d
+          assert d['header_version'] == 4, d
+          assert d['header_size'] == 1584, d
+          assert d['kernel_size'] == 1048576, d
+          assert d['cmdline'].startswith('bootopt=64S3'), d
+          print('boot image header v4 OK')
+          PY
+
+      - name: Unit-test fdtimg.py (dtb table roundtrip)
+        run: |
+          set -eux
+          cat > /tmp/t.dts <<'DTS'
+          /dts-v1/;
+          / { compatible = "test,dtb"; model = "ci"; };
+          DTS
+          dtc -I dts -O dtb /tmp/t.dts -o /tmp/t.dtb
+          python3 scripts/fdtimg.py create --output /tmp/dtb.img /tmp/t.dtb
+          python3 scripts/fdtimg.py info --image /tmp/dtb.img
+          python3 scripts/fdtimg.py dump --image /tmp/dtb.img --out-dir /tmp/out
+          # repacked dtb must be byte-identical
+          cmp /tmp/t.dtb /tmp/out/dtbo-0-id0.dtb && echo "fdt table OK"
+
+      - name: Validate aports metadata (deviceinfo + APKBUILD shell syntax)
+        run: |
+          set -eux
+          bash -n aports/device/testing/*/APKBUILD
+          python3 - <<'PY'
+          import glob, shlex
+          for path in glob.glob('aports/device/testing/*/deviceinfo'):
+              ok = 0
+              for line in open(path):
+                  line = line.strip()
+                  if not line or line.startswith('#'):
+                      continue
+                  k, v = line.split('=', 1)
+                  assert k.startswith('deviceinfo_'), (path, line)
+                  v = shlex.split(v)[0] if v else ''
+                  ok += 1
+              print(f'{path}: {ok} variables OK')
+          PY
+
+      - name: Parse the vendor device tree (regression check of docs/HARDWARE.md)
+        run: |
+          set -eux
+          curl -fsSL -o /tmp/mt6789.dtb \
+            https://raw.githubusercontent.com/Evolution-X-Devices/kernel_itel_S666LN/fa7dc68c39e5b4fd524252cd77a7683a0d6db2b8/dtb/mt6789.dtb
+          curl -fsSL -o /tmp/dtbo.img \
+            https://raw.githubusercontent.com/Evolution-X-Devices/kernel_itel_S666LN/fa7dc68c39e5b4fd524252cd77a7683a0d6db2b8/dtbo.img
+          python3 scripts/fdtimg.py info --image /tmp/dtbo.img
+          python3 scripts/fdtimg.py dump --image /tmp/dtbo.img --out-dir /tmp/vdtbo
+          dtc -I dtb -O dts /tmp/vdtbo/dtbo-0-id0.dtb -o /tmp/s666ln.dts 2>/dev/null || true
+          grep -q "ft8057s,hdp,dsi,vdo,dpt,ctc,120hz,s666ln" /tmp/s666ln.dts
+          grep -q "td4160,hdp,dsi,vdo,lce,hkc,120hz,s666ln" /tmp/s666ln.dts
+          grep -q "focaltech,fts" /tmp/s666ln.dts
+          grep -q "nxp,pn544" /tmp/s666ln.dts
+          echo "vendor dtbo overlay parsed: both panels, goodix/fts touch, nfc pn544"

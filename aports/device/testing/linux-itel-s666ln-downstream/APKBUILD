@@ -1,0 +1,87 @@
+# Reference: <https://postmarketos.org/devicepkg>
+# Downstream (vendor GKI 5.10.237) kernel package for the itel RS4 (S666LN).
+#
+# This is the kernel that can actually drive this phone today: a MediaTek GKI
+# android12-5.10 tree with all mt6789 drivers built by the vendor. Upstream
+# Linux has zero mt6789 support, so a mainline kernel cannot bring the hardware
+# up yet (see ../../../../docs/STATUS.md).
+#
+# Packaging strategy: *prebuilt*, exactly like the Android device trees for this
+# device do it. The vendor kernel source tree is ~350 MB and needs the MTK
+# prebuilt toolchain to build, so we consume the artifacts the vendor kernel
+# repository publishes (Image.gz, dtb/, dtbo.img, ramdisk/*.ko, vendor_dlkm/*.ko)
+# and repack them into a normal Alpine package. A from-source build can be added
+# later without changing the device package.
+_flavor="itel-s666ln-downstream"
+pkgname=linux-$_flavor
+pkgver=5.10.237
+pkgrel=0
+pkgdesc="Downstream Android 5.10 GKI kernel for itel RS4 (MT6789)"
+arch="aarch64"
+_config="config-$_flavor.aarch64"
+url="https://github.com/pistislitae/itel-RS4-postmarketOS"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps !net"
+makedepends="
+	postmarketos-installkernel
+"
+
+# Vendor kernel artifact repository (prebuilt kernel + modules)
+_krepo="Evolution-X-Devices/kernel_itel_S666LN"
+_kcommit="fa7dc68c39e5b4fd524252cd77a7683a0d6db2b8"
+
+source="
+	$_krepo.tar.gz::https://codeload.github.com/$_krepo/tar.gz/$_kcommit
+	$_config
+"
+builddir="$srcdir/kernel_itel_S666LN-$_kcommit"
+
+prepare() {
+	default_prepare
+	# sanity checks: make sure the artifact layout did not change
+	for f in Image.gz dtb/mt6789.dtb dtbo.img ramdisk/modules.load \
+		vendor_dlkm/modules.load kernel-headers/Makefile; do
+		if [ ! -e "$builddir/$f" ]; then
+			die "vendor kernel artifact missing: $f"
+		fi
+	done
+}
+
+# Kernel release string of the vendor build. It must match "uname -r" of the
+# vendor kernel, otherwise the module loader cannot find the .ko files.
+# Taken from /proc/version of the device: 5.10.237-android12-9-00013-g...
+_krel="5.10.237-android12-9-00013-gd09ef2e980e0-ab13968955"
+
+build() {
+	# nothing to compile: the vendor artifacts are already built
+	:
+}
+
+package() {
+	install -Dm644 "$builddir"/Image.gz "$pkgdir"/boot/vmlinuz
+	install -Dm644 "$builddir"/dtb/mt6789.dtb "$pkgdir"/boot/dtb.img.mt6789
+
+	# modules: initramfs set + vendor_dlkm set, installed where mkinitfs looks
+	_moddir="$pkgdir"/usr/lib/modules/$_krel
+	mkdir -p "$_moddir"
+	cp "$builddir"/ramdisk/*.ko "$_moddir"/ 2>/dev/null || true
+	cp "$builddir"/vendor_dlkm/*.ko "$_moddir"/ 2>/dev/null || true
+	cp "$builddir"/ramdisk/modules.dep "$_moddir"/modules.dep
+	cp "$builddir"/ramdisk/modules.alias "$_moddir"/modules.alias
+	cp "$builddir"/ramdisk/modules.load "$_moddir"/modules.load.ramdisk
+	cp "$builddir"/vendor_dlkm/modules.load "$_moddir"/modules.load.vendor_dlkm
+	mkdir -p "$pkgdir"/usr/share/$pkgname
+	cp "$builddir"/dtbo.img "$pkgdir"/usr/share/$pkgname/dtbo.img
+	cp "$builddir"/dtb/mt6789.dtb "$pkgdir"/usr/share/$pkgname/mt6789.dtb
+
+	install -Dm644 "$srcdir"/$_config "$pkgdir"/boot/config
+	echo "$_krel" > "$pkgdir"/usr/share/kernel/$_flavor/kernel.release.tmp
+	install -Dm644 "$pkgdir"/usr/share/kernel/$_flavor/kernel.release.tmp \
+		"$pkgdir"/usr/share/kernel/$_flavor/kernel.release
+	rm -f "$pkgdir"/usr/share/kernel/$_flavor/kernel.release.tmp
+}
+
+sha512sums="
+e763d6d57948c62c663e293a299a784d03f1eb40b56bd6dc40daf534bc67283379636da99f0b04133c38bc4e9ef8d307a9093cc69c8d33951562c1166e5debfb  $_krepo.tar.gz
+SKIP  $_config
+"

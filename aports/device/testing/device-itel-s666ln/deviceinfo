@@ -1,0 +1,69 @@
+# Reference: <https://postmarketos.org/deviceinfo>
+# Please use double quotes only. You can source this file in shell scripts.
+#
+# itel RS4 / itel S666LN — MediaTek Helio G99 Ultimate (MT6789 / MT8781)
+# Values below are derived from:
+#   - vendor boot header:    Evolution-X-Devices/device_itel_S666LN (BoardConfig.mk)
+#   - vendor device tree:    KimelaZX/device_itel_S666LN-kernel (dtb/mt6789.dtb + dtbo.img)
+#   - device spec dump:      uploads/Itel RS4.txt (user-provided)
+deviceinfo_format_version="0"
+deviceinfo_name="itel RS4"
+deviceinfo_manufacturer="itel"
+deviceinfo_codename="itel-s666ln"
+deviceinfo_year="2023"
+deviceinfo_dtb="mediatek/mt6789"
+deviceinfo_arch="aarch64"
+
+# Device related
+deviceinfo_chassis="handset"
+deviceinfo_keyboard="false"
+deviceinfo_external_storage="true"
+deviceinfo_screen_width="720"
+deviceinfo_screen_height="1612"
+deviceinfo_gpu_accelerated="false"
+
+# Bootloader related
+# Stock boot image is Android boot header v4 (GKI, no dtb inside boot.img,
+# dtb is appended by the bootloader from the dtbo partition).
+deviceinfo_flash_method="fastboot"
+deviceinfo_generate_bootimg="true"
+deviceinfo_header_version="4"
+deviceinfo_bootimg_qcdt="false"
+deviceinfo_bootimg_mtk_mkimage="false"
+deviceinfo_bootimg_dtb_second="false"
+deviceinfo_append_dtb="false"
+deviceinfo_flash_pagesize="4096"
+deviceinfo_flash_sparse="true"
+
+# Offsets taken verbatim from vendor BoardConfig.mk
+#   BOARD_KERNEL_BASE    := 0x3fff8000
+#   BOARD_KERNEL_OFFSET  := 0x00008000
+#   BOARD_RAMDISK_OFFSET := 0x26f08000
+#   BOARD_KERNEL_TAGS_OFFSET / BOARD_DTB_OFFSET := 0x07c88000
+deviceinfo_flash_offset_base="0x3fff8000"
+deviceinfo_flash_offset_kernel="0x00008000"
+deviceinfo_flash_offset_ramdisk="0x26f08000"
+deviceinfo_flash_offset_second="0x00f00000"
+deviceinfo_flash_offset_tags="0x07c88000"
+deviceinfo_flash_offset_dtb="0x07c88000"
+
+# boot-deploy only emits --header_version 2 by itself, so force v4 here.
+# Note: with header v4 the DTB never lives in boot.img (it is appended by the
+# bootloader from the (untouched) vendor_boot / dtbo partitions) -> no --dtb.
+deviceinfo_bootimg_custom_args="--header_version 4"
+
+# A/B + dynamic partitions (super). postmarketOS installs to a GKI device by
+# writing the boot partition only; rootfs goes to userdata/partition on SD.
+deviceinfo_flash_fastboot_partition_kernel="boot"
+deviceinfo_flash_fastboot_partition_rootfs="userdata"
+deviceinfo_flash_fastboot_partition_dtbo="dtbo"
+
+# Kernel cmdline (used by pmbootstrap + scripts/pack-bootimg.sh)
+deviceinfo_kernel_cmdline="bootopt=64S3,32N2,64N2 androidboot.serialconsole=0 log_buf_len=1024K firmware_class.path=/lib/firmware/postmarketos"
+
+# Downstream kernel (Android 5.10 GKI based) related
+deviceinfo_kernel_cmdline_downstream="bootopt=64S3,32N2,64N2 androidboot.serialconsole=0 log_buf_len=1024K firmware_class.path=/lib/firmware/postmarketos"
+deviceinfo_flash_fastboot_partition_dtbo_downstream="dtbo"
+
+# Mainline kernel (needs a proper mainline mt6789 port; kept for future work)
+# deviceinfo_dtb_mainline="mediatek/mt6789-itel-s666ln"
